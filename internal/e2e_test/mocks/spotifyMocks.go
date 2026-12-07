@@ -5,242 +5,248 @@
 package mocks
 
 import (
-	gomock "github.com/golang/mock/gomock"
-	spotify "github.com/zmb3/spotify"
-	oauth2 "golang.org/x/oauth2"
+	context "context"
 	http "net/http"
 	reflect "reflect"
+
+	gomock "github.com/golang/mock/gomock"
+	spotify "github.com/zmb3/spotify/v2"
+	oauth2 "golang.org/x/oauth2"
 )
 
-// MockSpotAuthenticator is a mock of SpotAuthenticator interface
+// MockSpotAuthenticator is a mock of SpotAuthenticator interface.
 type MockSpotAuthenticator struct {
 	ctrl     *gomock.Controller
 	recorder *MockSpotAuthenticatorMockRecorder
 }
 
-// MockSpotAuthenticatorMockRecorder is the mock recorder for MockSpotAuthenticator
+// MockSpotAuthenticatorMockRecorder is the mock recorder for MockSpotAuthenticator.
 type MockSpotAuthenticatorMockRecorder struct {
 	mock *MockSpotAuthenticator
 }
 
-// NewMockSpotAuthenticator creates a new mock instance
+// NewMockSpotAuthenticator creates a new mock instance.
 func NewMockSpotAuthenticator(ctrl *gomock.Controller) *MockSpotAuthenticator {
 	mock := &MockSpotAuthenticator{ctrl: ctrl}
 	mock.recorder = &MockSpotAuthenticatorMockRecorder{mock}
 	return mock
 }
 
-// EXPECT returns an object that allows the caller to indicate expected use
+// EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockSpotAuthenticator) EXPECT() *MockSpotAuthenticatorMockRecorder {
 	return m.recorder
 }
 
-// AuthURL mocks base method
-func (m *MockSpotAuthenticator) AuthURL(state string) string {
+// AuthURL mocks base method.
+func (m *MockSpotAuthenticator) AuthURL(state string, opts ...oauth2.AuthCodeOption) string {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AuthURL", state)
+	varargs := []interface{}{state}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "AuthURL", varargs...)
 	ret0, _ := ret[0].(string)
 	return ret0
 }
 
-// AuthURL indicates an expected call of AuthURL
-func (mr *MockSpotAuthenticatorMockRecorder) AuthURL(state interface{}) *gomock.Call {
+// AuthURL indicates an expected call of AuthURL.
+func (mr *MockSpotAuthenticatorMockRecorder) AuthURL(state interface{}, opts ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AuthURL", reflect.TypeOf((*MockSpotAuthenticator)(nil).AuthURL), state)
+	varargs := append([]interface{}{state}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AuthURL", reflect.TypeOf((*MockSpotAuthenticator)(nil).AuthURL), varargs...)
 }
 
-// NewClient mocks base method
-func (m *MockSpotAuthenticator) NewClient(token *oauth2.Token) spotify.Client {
+// Token mocks base method.
+func (m *MockSpotAuthenticator) Token(ctx context.Context, state string, r *http.Request, opts ...oauth2.AuthCodeOption) (*oauth2.Token, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "NewClient", token)
-	ret0, _ := ret[0].(spotify.Client)
-	return ret0
-}
-
-// NewClient indicates an expected call of NewClient
-func (mr *MockSpotAuthenticatorMockRecorder) NewClient(token interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NewClient", reflect.TypeOf((*MockSpotAuthenticator)(nil).NewClient), token)
-}
-
-// SetAuthInfo mocks base method
-func (m *MockSpotAuthenticator) SetAuthInfo(clientID, secretKey string) {
-	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "SetAuthInfo", clientID, secretKey)
-}
-
-// SetAuthInfo indicates an expected call of SetAuthInfo
-func (mr *MockSpotAuthenticatorMockRecorder) SetAuthInfo(clientID, secretKey interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAuthInfo", reflect.TypeOf((*MockSpotAuthenticator)(nil).SetAuthInfo), clientID, secretKey)
-}
-
-// Token mocks base method
-func (m *MockSpotAuthenticator) Token(state string, r *http.Request) (*oauth2.Token, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Token", state, r)
+	varargs := []interface{}{ctx, state, r}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "Token", varargs...)
 	ret0, _ := ret[0].(*oauth2.Token)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// Token indicates an expected call of Token
-func (mr *MockSpotAuthenticatorMockRecorder) Token(state, r interface{}) *gomock.Call {
+// Token indicates an expected call of Token.
+func (mr *MockSpotAuthenticatorMockRecorder) Token(ctx, state, r interface{}, opts ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Token", reflect.TypeOf((*MockSpotAuthenticator)(nil).Token), state, r)
+	varargs := append([]interface{}{ctx, state, r}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Token", reflect.TypeOf((*MockSpotAuthenticator)(nil).Token), varargs...)
 }
 
-// MockSpotClient is a mock of SpotClient interface
+// MockSpotClient is a mock of SpotClient interface.
 type MockSpotClient struct {
 	ctrl     *gomock.Controller
 	recorder *MockSpotClientMockRecorder
 }
 
-// MockSpotClientMockRecorder is the mock recorder for MockSpotClient
+// MockSpotClientMockRecorder is the mock recorder for MockSpotClient.
 type MockSpotClientMockRecorder struct {
 	mock *MockSpotClient
 }
 
-// NewMockSpotClient creates a new mock instance
+// NewMockSpotClient creates a new mock instance.
 func NewMockSpotClient(ctrl *gomock.Controller) *MockSpotClient {
 	mock := &MockSpotClient{ctrl: ctrl}
 	mock.recorder = &MockSpotClientMockRecorder{mock}
 	return mock
 }
 
-// EXPECT returns an object that allows the caller to indicate expected use
+// EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockSpotClient) EXPECT() *MockSpotClientMockRecorder {
 	return m.recorder
 }
 
-// CurrentUser mocks base method
-func (m *MockSpotClient) CurrentUser() (*spotify.PrivateUser, error) {
+// CurrentUser mocks base method.
+func (m *MockSpotClient) CurrentUser(ctx context.Context) (*spotify.PrivateUser, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CurrentUser")
+	ret := m.ctrl.Call(m, "CurrentUser", ctx)
 	ret0, _ := ret[0].(*spotify.PrivateUser)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// CurrentUser indicates an expected call of CurrentUser
-func (mr *MockSpotClientMockRecorder) CurrentUser() *gomock.Call {
+// CurrentUser indicates an expected call of CurrentUser.
+func (mr *MockSpotClientMockRecorder) CurrentUser(ctx interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CurrentUser", reflect.TypeOf((*MockSpotClient)(nil).CurrentUser))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CurrentUser", reflect.TypeOf((*MockSpotClient)(nil).CurrentUser), ctx)
 }
 
-// GetAlbumTracksOpt mocks base method
-func (m *MockSpotClient) GetAlbumTracksOpt(id spotify.ID, opt *spotify.Options) (*spotify.SimpleTrackPage, error) {
+// GetAlbumTracks mocks base method.
+func (m *MockSpotClient) GetAlbumTracks(ctx context.Context, id spotify.ID, opts ...spotify.RequestOption) (*spotify.SimpleTrackPage, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetAlbumTracksOpt", id, opt)
+	varargs := []interface{}{ctx, id}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetAlbumTracks", varargs...)
 	ret0, _ := ret[0].(*spotify.SimpleTrackPage)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// GetAlbumTracksOpt indicates an expected call of GetAlbumTracksOpt
-func (mr *MockSpotClientMockRecorder) GetAlbumTracksOpt(id, opt interface{}) *gomock.Call {
+// GetAlbumTracks indicates an expected call of GetAlbumTracks.
+func (mr *MockSpotClientMockRecorder) GetAlbumTracks(ctx, id interface{}, opts ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAlbumTracksOpt", reflect.TypeOf((*MockSpotClient)(nil).GetAlbumTracksOpt), id, opt)
+	varargs := append([]interface{}{ctx, id}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAlbumTracks", reflect.TypeOf((*MockSpotClient)(nil).GetAlbumTracks), varargs...)
 }
 
-// GetPlaylistOpt mocks base method
-func (m *MockSpotClient) GetPlaylistOpt(playlistID spotify.ID, fields string) (*spotify.FullPlaylist, error) {
+// GetPlaylist mocks base method.
+func (m *MockSpotClient) GetPlaylist(ctx context.Context, playlistID spotify.ID, opts ...spotify.RequestOption) (*spotify.FullPlaylist, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetPlaylistOpt", playlistID, fields)
+	varargs := []interface{}{ctx, playlistID}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetPlaylist", varargs...)
 	ret0, _ := ret[0].(*spotify.FullPlaylist)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// GetPlaylistOpt indicates an expected call of GetPlaylistOpt
-func (mr *MockSpotClientMockRecorder) GetPlaylistOpt(playlistID, fields interface{}) *gomock.Call {
+// GetPlaylist indicates an expected call of GetPlaylist.
+func (mr *MockSpotClientMockRecorder) GetPlaylist(ctx, playlistID interface{}, opts ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPlaylistOpt", reflect.TypeOf((*MockSpotClient)(nil).GetPlaylistOpt), playlistID, fields)
+	varargs := append([]interface{}{ctx, playlistID}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPlaylist", reflect.TypeOf((*MockSpotClient)(nil).GetPlaylist), varargs...)
 }
 
-// GetPlaylistTracksOpt mocks base method
-func (m *MockSpotClient) GetPlaylistTracksOpt(playlistID spotify.ID, opt *spotify.Options, fields string) (*spotify.PlaylistTrackPage, error) {
+// GetPlaylistTracks mocks base method.
+func (m *MockSpotClient) GetPlaylistTracks(ctx context.Context, playlistID spotify.ID, opts ...spotify.RequestOption) (*spotify.PlaylistTrackPage, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetPlaylistTracksOpt", playlistID, opt, fields)
+	varargs := []interface{}{ctx, playlistID}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetPlaylistTracks", varargs...)
 	ret0, _ := ret[0].(*spotify.PlaylistTrackPage)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// GetPlaylistTracksOpt indicates an expected call of GetPlaylistTracksOpt
-func (mr *MockSpotClientMockRecorder) GetPlaylistTracksOpt(playlistID, opt, fields interface{}) *gomock.Call {
+// GetPlaylistTracks indicates an expected call of GetPlaylistTracks.
+func (mr *MockSpotClientMockRecorder) GetPlaylistTracks(ctx, playlistID interface{}, opts ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPlaylistTracksOpt", reflect.TypeOf((*MockSpotClient)(nil).GetPlaylistTracksOpt), playlistID, opt, fields)
+	varargs := append([]interface{}{ctx, playlistID}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPlaylistTracks", reflect.TypeOf((*MockSpotClient)(nil).GetPlaylistTracks), varargs...)
 }
 
-// Pause mocks base method
-func (m *MockSpotClient) Pause() error {
+// Pause mocks base method.
+func (m *MockSpotClient) Pause(ctx context.Context) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Pause")
+	ret := m.ctrl.Call(m, "Pause", ctx)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
-// Pause indicates an expected call of Pause
-func (mr *MockSpotClientMockRecorder) Pause() *gomock.Call {
+// Pause indicates an expected call of Pause.
+func (mr *MockSpotClientMockRecorder) Pause(ctx interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Pause", reflect.TypeOf((*MockSpotClient)(nil).Pause))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Pause", reflect.TypeOf((*MockSpotClient)(nil).Pause), ctx)
 }
 
-// PlayerState mocks base method
-func (m *MockSpotClient) PlayerState() (*spotify.PlayerState, error) {
+// PlayOpt mocks base method.
+func (m *MockSpotClient) PlayOpt(ctx context.Context, opt *spotify.PlayOptions) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PlayerState")
-	ret0, _ := ret[0].(*spotify.PlayerState)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
+	ret := m.ctrl.Call(m, "PlayOpt", ctx, opt)
+	ret0, _ := ret[0].(error)
+	return ret0
 }
 
-// PlayerState indicates an expected call of PlayerState
-func (mr *MockSpotClientMockRecorder) PlayerState() *gomock.Call {
+// PlayOpt indicates an expected call of PlayOpt.
+func (mr *MockSpotClientMockRecorder) PlayOpt(ctx, opt interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PlayerState", reflect.TypeOf((*MockSpotClient)(nil).PlayerState))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PlayOpt", reflect.TypeOf((*MockSpotClient)(nil).PlayOpt), ctx, opt)
 }
 
-// PlayerDevices mocks base method
-func (m *MockSpotClient) PlayerDevices() ([]spotify.PlayerDevice, error) {
+// PlayerDevices mocks base method.
+func (m *MockSpotClient) PlayerDevices(ctx context.Context) ([]spotify.PlayerDevice, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PlayerDevices")
+	ret := m.ctrl.Call(m, "PlayerDevices", ctx)
 	ret0, _ := ret[0].([]spotify.PlayerDevice)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// PlayerDevices indicates an expected call of PlayerDevices
-func (mr *MockSpotClientMockRecorder) PlayerDevices() *gomock.Call {
+// PlayerDevices indicates an expected call of PlayerDevices.
+func (mr *MockSpotClientMockRecorder) PlayerDevices(ctx interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PlayerDevices", reflect.TypeOf((*MockSpotClient)(nil).PlayerDevices))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PlayerDevices", reflect.TypeOf((*MockSpotClient)(nil).PlayerDevices), ctx)
 }
 
-// PlayOpt mocks base method
-func (m *MockSpotClient) PlayOpt(opt *spotify.PlayOptions) error {
+// PlayerState mocks base method.
+func (m *MockSpotClient) PlayerState(ctx context.Context, opts ...spotify.RequestOption) (*spotify.PlayerState, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PlayOpt", opt)
+	varargs := []interface{}{ctx}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "PlayerState", varargs...)
+	ret0, _ := ret[0].(*spotify.PlayerState)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PlayerState indicates an expected call of PlayerState.
+func (mr *MockSpotClientMockRecorder) PlayerState(ctx interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PlayerState", reflect.TypeOf((*MockSpotClient)(nil).PlayerState), varargs...)
+}
+
+// Shuffle mocks base method.
+func (m *MockSpotClient) Shuffle(ctx context.Context, shuffle bool) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Shuffle", ctx, shuffle)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
-// PlayOpt indicates an expected call of PlayOpt
-func (mr *MockSpotClientMockRecorder) PlayOpt(opt interface{}) *gomock.Call {
+// Shuffle indicates an expected call of Shuffle.
+func (mr *MockSpotClientMockRecorder) Shuffle(ctx, shuffle interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PlayOpt", reflect.TypeOf((*MockSpotClient)(nil).PlayOpt), opt)
-}
-
-// Shuffle mocks base method
-func (m *MockSpotClient) Shuffle(shuffle bool) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Shuffle", shuffle)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Shuffle indicates an expected call of Shuffle
-func (mr *MockSpotClientMockRecorder) Shuffle(shuffle interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Shuffle", reflect.TypeOf((*MockSpotClient)(nil).Shuffle), shuffle)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Shuffle", reflect.TypeOf((*MockSpotClient)(nil).Shuffle), ctx, shuffle)
 }

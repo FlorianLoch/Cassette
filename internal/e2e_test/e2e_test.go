@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"path/filepath"
@@ -11,7 +12,7 @@ import (
 
 	"github.com/gavv/httpexpect/v2"
 	"github.com/golang/mock/gomock"
-	spotifyAPI "github.com/zmb3/spotify"
+	spotifyAPI "github.com/zmb3/spotify/v2"
 	"golang.org/x/oauth2"
 
 	main "github.com/florianloch/cassette/internal"
@@ -97,7 +98,7 @@ func TestRetrievalOfPlayerStates(t *testing.T) {
 		Return([]*persistence.PlayerState{dummyPlayerState("book 1"), dummyPlayerState("book 2")}, nil)
 
 	// currentUser gets stored in the session so should only be called once in the scope of a test
-	clientMock.EXPECT().CurrentUser().Times(1).Return(dummyUser, nil)
+	clientMock.EXPECT().CurrentUser(gomock.Any()).Times(1).Return(dummyUser, nil)
 
 	r := e.GET("/api/playerStates").Expect()
 	r.Status(http.StatusOK)
@@ -114,7 +115,7 @@ func TestRetrievalOfActiveDevices(t *testing.T) {
 
 	login(t, e, authMock)
 
-	clientMock.EXPECT().PlayerDevices().Times(1).Return(dummyDevices, nil)
+	clientMock.EXPECT().PlayerDevices(gomock.Any()).Times(1).Return(dummyDevices, nil)
 
 	r := e.GET("/api/activeDevices").Expect()
 	r.Status(http.StatusOK)
@@ -160,11 +161,10 @@ func beforeEach(t *testing.T) (*httpexpect.Expect, *gomock.Controller, *mocks.Mo
 	daoMock := mocks.NewMockPlayerStatesPersistor(ctrl)
 	authMock := mocks.NewMockSpotAuthenticator(ctrl)
 	clientMock := mocks.NewMockSpotClient(ctrl)
-	spotClientMockCreator := func(token *oauth2.Token) spotify.SpotClient {
-		// Just for completeness and to check that the token is what we expect it to be
-		// Can get called quite often, requests to almost any route cause a spotClient to be attached
-		authMock.EXPECT().NewClient(dummyOAuthToken).AnyTimes()
-		authMock.NewClient(token)
+	spotClientMockCreator := func(_ context.Context, token *oauth2.Token) spotify.SpotClient {
+		if !reflect.DeepEqual(token, dummyOAuthToken) {
+			t.Error("Spotify client received an unexpected session token")
+		}
 
 		return clientMock
 	}
@@ -197,7 +197,7 @@ func validConsentCookieValue() string {
 
 func login(t *testing.T, e *httpexpect.Expect, authMock *mocks.MockSpotAuthenticator) {
 	var givenState string
-	authMock.EXPECT().AuthURL(gomock.Any()).Times(1).DoAndReturn(func(state string) string {
+	authMock.EXPECT().AuthURL(gomock.Any()).Times(1).DoAndReturn(func(state string, _ ...oauth2.AuthCodeOption) string {
 		if state == "" {
 			t.Fatal("given state is empty")
 		}
@@ -205,7 +205,7 @@ func login(t *testing.T, e *httpexpect.Expect, authMock *mocks.MockSpotAuthentic
 		givenState = state
 		return fmt.Sprintf("%s?state=%s", spotifyAuthURL, state)
 	})
-	authMock.EXPECT().Token(newPointerMatcher(&givenState), gomock.Any()).Times(1).Return(dummyOAuthToken, nil)
+	authMock.EXPECT().Token(gomock.Any(), newPointerMatcher(&givenState), gomock.Any()).Times(1).Return(dummyOAuthToken, nil)
 
 	// 'initialRoute' is simply used to check whether the middleware remembers where we wanted to go
 	// after having successfully authenticated

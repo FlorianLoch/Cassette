@@ -9,14 +9,13 @@ import (
 	"github.com/florianloch/cassette/internal/persistence"
 	"github.com/florianloch/cassette/internal/spotify"
 	"github.com/rs/zerolog/hlog"
-	spotifyAPI "github.com/zmb3/spotify"
 )
 
 func ActiveDevicesHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	spotifyClient := ctx.Value(constants.FieldKeySpotifyClient).(spotify.SpotClient)
 
-	playerDevices, err := spotify.ActiveSpotifyDevices(spotifyClient)
+	playerDevices, err := spotify.ActiveSpotifyDevices(ctx, spotifyClient)
 
 	if err != nil {
 		hlog.FromRequest(r).Error().Err(err).Msg("Could not fetch list of active devices.")
@@ -41,7 +40,7 @@ func ActiveDevicesHandler(w http.ResponseWriter, r *http.Request) {
 
 func PlayerStatesPostHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	user := ctx.Value(constants.FieldKeyUser).(*spotifyAPI.PrivateUser)
+	userID := ctx.Value(constants.FieldKeyUserID).(string)
 	spotifyClient := ctx.Value(constants.FieldKeySpotifyClient).(spotify.SpotClient)
 	dao := ctx.Value(constants.FieldKeyDao).(persistence.PlayerStatesPersistor)
 	slot, ok := ctx.Value(constants.FieldKeySlot).(int)
@@ -49,7 +48,7 @@ func PlayerStatesPostHandler(w http.ResponseWriter, r *http.Request) {
 		slot = -1
 	}
 
-	currentState, err := spotify.CurrentPlayerState(spotifyClient)
+	currentState, err := spotify.CurrentPlayerState(ctx, spotifyClient)
 	if err != nil {
 		if err == spotify.ErrContextNotSuspendable {
 			hlog.FromRequest(r).Debug().Err(err).Msg("Requested player state resp. its context cannot be suspended.")
@@ -61,7 +60,7 @@ func PlayerStatesPostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	playerStates, err := dao.LoadPlayerStates(user.ID)
+	playerStates, err := dao.LoadPlayerStates(userID)
 	if err != nil {
 		hlog.FromRequest(r).Error().Err(err).Msg("Failed loading player states from DB.")
 		http.Error(w, "Could not retrieve player states from DB.", http.StatusInternalServerError)
@@ -81,7 +80,7 @@ func PlayerStatesPostHandler(w http.ResponseWriter, r *http.Request) {
 		playerStates = append(playerStates, currentState)
 	}
 
-	err = dao.SavePlayerStates(user.ID, playerStates)
+	err = dao.SavePlayerStates(userID, playerStates)
 	if err != nil {
 		hlog.FromRequest(r).Error().
 			Err(err).
@@ -91,7 +90,7 @@ func PlayerStatesPostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = spotifyClient.Pause()
+	err = spotifyClient.Pause(ctx)
 	if err != nil {
 		// No serious error, we do not need to tell the client
 		hlog.FromRequest(r).Debug().Err(err).Msg("Could not pause player.")
@@ -102,10 +101,10 @@ func PlayerStatesPostHandler(w http.ResponseWriter, r *http.Request) {
 
 func PlayerStatesGetHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	user := ctx.Value(constants.FieldKeyUser).(*spotifyAPI.PrivateUser)
+	userID := ctx.Value(constants.FieldKeyUserID).(string)
 	dao := ctx.Value(constants.FieldKeyDao).(persistence.PlayerStatesPersistor)
 
-	playerStates, err := dao.LoadPlayerStates(user.ID)
+	playerStates, err := dao.LoadPlayerStates(userID)
 	if err != nil {
 		hlog.FromRequest(r).Error().Err(err).Msg("Failed loading player states from DB.")
 		http.Error(w, "Could not retrieve player states from DB.", http.StatusInternalServerError)
@@ -127,11 +126,11 @@ func PlayerStatesGetHandler(w http.ResponseWriter, r *http.Request) {
 
 func PlayerStatesDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	user := ctx.Value(constants.FieldKeyUser).(*spotifyAPI.PrivateUser)
+	userID := ctx.Value(constants.FieldKeyUserID).(string)
 	dao := ctx.Value(constants.FieldKeyDao).(persistence.PlayerStatesPersistor)
 	slot := ctx.Value(constants.FieldKeySlot).(int)
 
-	playerStates, err := dao.LoadPlayerStates(user.ID)
+	playerStates, err := dao.LoadPlayerStates(userID)
 	if err != nil {
 		hlog.FromRequest(r).Error().Err(err).Msg("Failed loading player states from DB.")
 		http.Error(w, "Could not retrieve player states from DB.", http.StatusInternalServerError)
@@ -149,7 +148,7 @@ func PlayerStatesDeleteHandler(w http.ResponseWriter, r *http.Request) {
 
 	playerStates = append(playerStates[:slot], playerStates[slot+1:]...)
 
-	err = dao.SavePlayerStates(user.ID, playerStates)
+	err = dao.SavePlayerStates(userID, playerStates)
 	if err != nil {
 		hlog.FromRequest(r).Error().
 			Err(err).
@@ -161,13 +160,13 @@ func PlayerStatesDeleteHandler(w http.ResponseWriter, r *http.Request) {
 
 func PlayerStatesRestoreHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	user := ctx.Value(constants.FieldKeyUser).(*spotifyAPI.PrivateUser)
+	userID := ctx.Value(constants.FieldKeyUserID).(string)
 	spotifyClient := ctx.Value(constants.FieldKeySpotifyClient).(spotify.SpotClient)
 	dao := ctx.Value(constants.FieldKeyDao).(persistence.PlayerStatesPersistor)
 	slot := ctx.Value(constants.FieldKeySlot).(int)
 
 	deviceID := r.URL.Query().Get("deviceID")
-	playerStates, err := dao.LoadPlayerStates(user.ID)
+	playerStates, err := dao.LoadPlayerStates(userID)
 	if err != nil {
 		hlog.FromRequest(r).Error().Err(err).Msg("Failed loading player states from DB.")
 		http.Error(w, "Could not retrieve player states from DB.", http.StatusInternalServerError)
@@ -183,7 +182,7 @@ func PlayerStatesRestoreHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = spotifyClient.Pause()
+	err = spotifyClient.Pause(ctx)
 	if err != nil {
 		// No serious error, we do not need to tell the client, he might notice anyway
 		hlog.FromRequest(r).Debug().Err(err).Msg("Could not pause player.")
@@ -191,7 +190,7 @@ func PlayerStatesRestoreHandler(w http.ResponseWriter, r *http.Request) {
 
 	stateToRestore := playerStates[slot]
 
-	err = spotify.RestorePlayerState(spotifyClient, stateToRestore, deviceID)
+	err = spotify.RestorePlayerState(ctx, spotifyClient, stateToRestore, deviceID)
 	if err != nil {
 		hlog.FromRequest(r).Debug().
 			Err(err).
@@ -205,10 +204,10 @@ func PlayerStatesRestoreHandler(w http.ResponseWriter, r *http.Request) {
 
 func UserExportHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	user := ctx.Value(constants.FieldKeyUser).(*spotifyAPI.PrivateUser)
+	userID := ctx.Value(constants.FieldKeyUserID).(string)
 	dao := ctx.Value(constants.FieldKeyDao).(persistence.PlayerStatesPersistor)
 
-	json, err := dao.FetchJSONDump(user.ID)
+	json, err := dao.FetchJSONDump(userID)
 	if err != nil {
 		if errors.Is(err, persistence.ErrUserNotFound) {
 			hlog.FromRequest(r).Debug().Msg("User requested to exports her/his data - but nothing found in DB.")
@@ -226,10 +225,10 @@ func UserExportHandler(w http.ResponseWriter, r *http.Request) {
 
 func UserDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	user := ctx.Value(constants.FieldKeyUser).(*spotifyAPI.PrivateUser)
+	userID := ctx.Value(constants.FieldKeyUserID).(string)
 	dao := ctx.Value(constants.FieldKeyDao).(persistence.PlayerStatesPersistor)
 
-	err := dao.DeleteUserRecord(user.ID)
+	err := dao.DeleteUserRecord(userID)
 	if err != nil {
 		if errors.Is(err, persistence.ErrUserNotFound) {
 			hlog.FromRequest(r).Debug().Msg("User requested to delete her/his data - but nothing found in DB.")

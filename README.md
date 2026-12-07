@@ -42,6 +42,10 @@ Version 2 is deployed at https://cassette-for-spotify.app.
 The authors of this project are not related to Spotify in any way besides being happy users of their platform. 
 This service is not related to Spotify; it is only using their API and content.
 
+---
+
+**The following is primarily a note to myself on how I set it up on my VPS.**
+
 ## Dokku setup
 
 Run the Dokku commands on the VPS and the Git commands in this checkout.

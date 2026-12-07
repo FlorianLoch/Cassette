@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-chi/chi"
-	chiMiddleware "github.com/go-chi/chi/middleware"
+	"github.com/go-chi/chi/v5"
+	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/gorilla/csrf"
 	"github.com/gorilla/sessions"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -25,7 +25,8 @@ import (
 	metrics "github.com/slok/go-http-metrics/metrics/prometheus"
 	httpMetricsMiddleware "github.com/slok/go-http-metrics/middleware"
 	"github.com/slok/go-http-metrics/middleware/std"
-	spotifyAPI "github.com/zmb3/spotify"
+	spotifyAPI "github.com/zmb3/spotify/v2"
+	spotifyAuth "github.com/zmb3/spotify/v2/auth"
 	"golang.org/x/oauth2"
 
 	"github.com/florianloch/cassette/internal/constants"
@@ -45,8 +46,22 @@ var (
 	createSpotClient spotClientCreator
 )
 
-type spotClientCreator func(token *oauth2.Token) spotify.SpotClient
+type spotClientCreator func(ctx context.Context, token *oauth2.Token) spotify.SpotClient
 type m map[string]interface{}
+
+// sessionSpotifyUser retains the shape needed to read the user ID from older cookies.
+type sessionSpotifyUser struct {
+	User struct {
+		ID string
+	}
+}
+
+func init() {
+	gob.RegisterName("*spotify.PrivateUser", &sessionSpotifyUser{})
+	gob.Register(&oauth2.Token{})
+	gob.Register(&m{})
+	gob.Register(constants.SessionKeyUser)
+}
 
 func RunInProduction() {
 	ctx, cancelFn := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -75,9 +90,6 @@ func RunInProduction() {
 	}
 	redirectURL.Path = constants.OAuthCallbackRoute
 
-	tmp := spotifyAPI.NewAuthenticator(redirectURL.String(), spotifyAPI.ScopeUserReadCurrentlyPlaying, spotifyAPI.ScopeUserReadPlaybackState, spotifyAPI.ScopeUserModifyPlaybackState)
-	auth = &tmp
-
 	clientID := util.Env(constants.EnvSpotifyClientID, "")
 	clientSecret := util.Env(constants.EnvSpotifyClientSecret, "")
 
@@ -85,12 +97,18 @@ func RunInProduction() {
 		log.Fatal().Msgf("Please make sure '%s' and '%s' are set. Aborting.", constants.EnvSpotifyClientID, constants.EnvSpotifyClientSecret)
 	}
 
-	auth.SetAuthInfo(clientID, clientSecret)
+	authenticator := spotifyAuth.New(
+		spotifyAuth.WithClientID(clientID),
+		spotifyAuth.WithClientSecret(clientSecret),
+		spotifyAuth.WithRedirectURL(redirectURL.String()),
+		spotifyAuth.WithScopes(spotifyAuth.ScopeUserReadCurrentlyPlaying, spotifyAuth.ScopeUserReadPlaybackState, spotifyAuth.ScopeUserModifyPlaybackState),
+	)
+	auth = authenticator
 
-	createSpotClient = func(token *oauth2.Token) spotify.SpotClient {
-		client := auth.NewClient(token)
+	createSpotClient = func(ctx context.Context, token *oauth2.Token) spotify.SpotClient {
+		client := spotifyAPI.New(authenticator.Client(ctx, token))
 
-		return spotify.NewSpotClientWithRetry(&client, 2, 100*time.Millisecond)
+		return spotify.NewSpotClientWithRetry(client, 2, 100*time.Millisecond)
 	}
 
 	cwd, err := os.Getwd()
@@ -205,11 +223,6 @@ func setupAPI(webRoot string, isDevMode bool, r chi.Router) {
 	} else {
 		log.Debug().Msg("Running in PROD mode. Being less verbose. Set environment variable 'ENV' to 'DEV' to activate.")
 	}
-
-	gob.Register(&spotifyAPI.PrivateUser{})
-	gob.Register(&oauth2.Token{})
-	gob.Register(&m{})
-	gob.Register(constants.SessionKeyUser) // could be any value, just needs to be of type session.sessionKey
 
 	secret32Bytes, err := util.Make32ByteSecret(util.Env(constants.EnvSecret, ""))
 	if err != nil {
@@ -326,20 +339,23 @@ func attachUser(next http.Handler) http.Handler {
 
 			// Once per session-lifetime we have to get the user ID from the spotifyClient.
 			// We then cache it in the session.
-			spotifyClient, err := spotifyClientFromSession(session)
+			spotifyClient, err := spotifyClientFromSession(ctx, session)
 			if err != nil {
 				hlog.FromRequest(r).Error().Err(err).Msg("Could not initialize Spotify client for user!")
 				http.Error(w, err.Error(), http.StatusForbidden)
 				return
 			}
 
-			rawUser, err = spotifyClient.CurrentUser()
+			user, err := spotifyClient.CurrentUser(ctx)
 			if err != nil {
 				hlog.FromRequest(r).Panic().Err(err).Msg("Could not fetch information on user from Spotify!")
 				return
 			}
 
-			session.Values[constants.SessionKeyUser] = rawUser
+			cachedUser := &sessionSpotifyUser{}
+			cachedUser.User.ID = user.ID
+			rawUser = cachedUser
+			session.Values[constants.SessionKeyUser] = cachedUser
 
 			err = session.Save(r, w)
 			if err != nil {
@@ -349,14 +365,14 @@ func attachUser(next http.Handler) http.Handler {
 			}
 		}
 
-		user, ok := rawUser.(*spotifyAPI.PrivateUser)
+		user, ok := rawUser.(*sessionSpotifyUser)
 		if !ok {
 			// This should never happen
 			hlog.FromRequest(r).Panic().Msg("Could not read current user from session!")
 			return
 		}
 
-		newCtx := context.WithValue(ctx, constants.FieldKeyUser, user)
+		newCtx := context.WithValue(ctx, constants.FieldKeyUserID, user.User.ID)
 
 		next.ServeHTTP(w, r.WithContext(newCtx))
 	})
@@ -367,7 +383,7 @@ func attachSpotifyClient(next http.Handler) http.Handler {
 		ctx := r.Context()
 		session := ctx.Value(constants.FieldKeySession).(*sessions.Session)
 
-		client, err := spotifyClientFromSession(session)
+		client, err := spotifyClientFromSession(ctx, session)
 		if err != nil {
 			hlog.FromRequest(r).Error().Err(err).Msg("Could not initialize Spotify client for user!")
 			http.Error(w, err.Error(), http.StatusForbidden)
@@ -380,7 +396,7 @@ func attachSpotifyClient(next http.Handler) http.Handler {
 	})
 }
 
-func spotifyClientFromSession(session *sessions.Session) (spotify.SpotClient, error) {
+func spotifyClientFromSession(ctx context.Context, session *sessions.Session) (spotify.SpotClient, error) {
 	rawToken := session.Values[constants.SessionKeySpotifyToken]
 
 	tok, ok := rawToken.(*oauth2.Token)
@@ -389,7 +405,7 @@ func spotifyClientFromSession(session *sessions.Session) (spotify.SpotClient, er
 		return nil, errors.New("could not read Spotify token from session (user may be signed out)")
 	}
 
-	return createSpotClient(tok), nil
+	return createSpotClient(ctx, tok), nil
 }
 
 func attachDAO(next http.Handler) http.Handler {

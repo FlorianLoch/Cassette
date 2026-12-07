@@ -29,7 +29,7 @@ const (
 	FieldKeySession = ctxKey(iota)
 	FieldKeyDao
 	FieldKeySlot
-	FieldKeyUser
+	FieldKeyUserID
 	FieldKeySpotifyClient
 
 	// Keys for session values, as these are stored in the session cookie use something small

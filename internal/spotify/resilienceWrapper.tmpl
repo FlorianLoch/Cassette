@@ -1,11 +1,10 @@
-// To be used with https://github.com/hexdigest/gowrap
-// Based on https://github.com/hexdigest/gowrap/blob/a00b5e810bdf0db43652c86216d4dfd2fc8c9afc/templates/retry
 import (
 	"time"
 
   "github.com/rs/zerolog/log"
 )
 
+// Based on https://github.com/hexdigest/gowrap/blob/a00b5e810bdf0db43652c86216d4dfd2fc8c9afc/templates/retry
 {{ $decorator := (or .Vars.DecoratorName (printf "%sWithRetry" .Interface.Name)) }}
 
 // {{$decorator}} implements {{.Interface.Type}} interface instrumented with retries
@@ -38,6 +37,7 @@ func New{{$decorator}} (base {{.Interface.Type}}, retryCount int, waitFor time.D
         {{- if $method.AcceptsContext}}
           select {
           case <-ctx.Done():
+            err = ctx.Err()
             return
           case <-_ticker.C:
           }
@@ -45,7 +45,7 @@ func New{{$decorator}} (base {{.Interface.Type}}, retryCount int, waitFor time.D
           <-_ticker.C
         {{end -}}
         {{$method.ResultsNames}} = _d.{{$.Interface.Name}}.{{$method.Call}}
-        if err != nil {
+        if err == nil {
           log.Warn().Msgf("Call to '{{$method.Name}}' only succeeded due to retrying %d time(s).", _i + 1)
         }
       }

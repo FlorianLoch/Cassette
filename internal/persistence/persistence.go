@@ -11,10 +11,10 @@ import (
 	"context"
 
 	"github.com/rs/zerolog/log"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
-	"go.mongodb.org/mongo-driver/mongo/readpref"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 )
 
 const (
@@ -38,7 +38,7 @@ type PlayerStatesDAO struct {
 }
 
 func Connect(connectionString string) (*PlayerStatesDAO, error) {
-	client, err := mongo.Connect(context.Background(), options.Client().ApplyURI(connectionString))
+	client, err := mongo.Connect(options.Client().ApplyURI(connectionString))
 	if err == nil {
 		err = client.Ping(context.Background(), readpref.Primary())
 	}
@@ -83,7 +83,7 @@ func (p *PlayerStatesDAO) LoadPlayerStates(userID string) ([]*PlayerState, error
 func (p *PlayerStatesDAO) SavePlayerStates(userID string, playerStates []*PlayerState) error {
 	hashedUserID := hashUserID(userID)
 
-	opts := options.Update().SetUpsert(true)
+	opts := options.UpdateOne().SetUpsert(true)
 
 	_, err := p.collection.UpdateOne(context.TODO(), bson.D{{Key: "_id", Value: hashedUserID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "playerStates", Value: playerStates}, {Key: "version", Value: currentVersion}}}}, opts)
 

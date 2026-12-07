@@ -93,7 +93,7 @@ func CreateSpotifyAuthMiddleware(auth spotify.SpotAuthenticator) (func(http.Hand
 			return
 		}
 
-		token, err := auth.Token(randomState, r)
+		token, err := auth.Token(r.Context(), randomState, r)
 		if err != nil {
 			hlog.FromRequest(r).Error().Err(err).Msg("Could not get auth token for Spotify.")
 			http.Error(w, "Could not get auth token for Spotify", http.StatusForbidden)
