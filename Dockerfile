@@ -27,7 +27,6 @@ RUN GIT_VERSION=$(git describe --always) GIT_AUTHOR_DATE=$(git log -1 --format=%
 FROM alpine
 RUN apk --no-cache add ca-certificates
 WORKDIR /app
-COPY ./CHECKS .
 COPY --from=gobuilder /src/github.com/florianloch/cassette/cassette .
 COPY --from=webbuilder /build/dist ./web/dist
 CMD ["./cassette"]

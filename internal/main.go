@@ -386,7 +386,7 @@ func spotifyClientFromSession(session *sessions.Session) (spotify.SpotClient, er
 	tok, ok := rawToken.(*oauth2.Token)
 	if !ok {
 		// This happens in case a user requests the /api routes without being signed in via Spotify
-		return nil, errors.New("Could not read Spotify token from session. User probably did not log in.")
+		return nil, errors.New("could not read Spotify token from session (user may be signed out)")
 	}
 
 	return createSpotClient(tok), nil

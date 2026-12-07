@@ -1,0 +1,75 @@
+defaults:
+  attempts: 3
+  timeoutMs: 12000
+  retryDelayMs: 2000
+
+tests:
+  - name: "cassette-for-spotify.app redirects HTTP to HTTPS"
+    url: "http://cassette-for-spotify.app/"
+    expect:
+      status: [301, 308]
+      httpsRedirectTo: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+      httpsRedirectPath: "/"
+
+  - name: "cassette-for-spotify.app/ expects HTTP 200"
+    url: "https://cassette-for-spotify.app/"
+    followHttpsRedirects: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+    expect:
+      status: 200
+      bodyMatches: "Cassette for Spotify"
+
+  - name: "www.cassette-for-spotify.app redirects HTTP to HTTPS"
+    url: "http://www.cassette-for-spotify.app/"
+    expect:
+      status: [301, 308]
+      httpsRedirectTo: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+      httpsRedirectPath: "/"
+
+  - name: "www.cassette-for-spotify.app/ expects HTTP 200"
+    url: "https://www.cassette-for-spotify.app/"
+    followHttpsRedirects: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+    expect:
+      status: 200
+      bodyMatches: "Cassette for Spotify"
+
+  - name: "cassette.fdlo.ch redirects HTTP to HTTPS"
+    url: "http://cassette.fdlo.ch/"
+    expect:
+      status: [301, 308]
+      httpsRedirectTo: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+      httpsRedirectPath: "/"
+
+  - name: "cassette.fdlo.ch/ expects HTTP 200"
+    url: "https://cassette.fdlo.ch/"
+    followHttpsRedirects: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+    expect:
+      status: 200
+      bodyMatches: "Cassette for Spotify"
+
+  - name: "www.cassette-app.de redirects HTTP to HTTPS"
+    url: "http://www.cassette-app.de/"
+    expect:
+      status: [301, 308]
+      httpsRedirectTo: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+      httpsRedirectPath: "/"
+
+  - name: "www.cassette-app.de/ expects HTTP 200"
+    url: "https://www.cassette-app.de/"
+    followHttpsRedirects: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+    expect:
+      status: 200
+      bodyMatches: "Cassette for Spotify"
+
+  - name: "cassette-app.de redirects HTTP to HTTPS"
+    url: "http://cassette-app.de/"
+    expect:
+      status: [301, 308]
+      httpsRedirectTo: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+      httpsRedirectPath: "/"
+
+  - name: "cassette-app.de/ expects HTTP 200"
+    url: "https://cassette-app.de/"
+    followHttpsRedirects: ["cassette-for-spotify.app", "www.cassette-for-spotify.app", "cassette.fdlo.ch", "www.cassette-app.de", "cassette-app.de"]
+    expect:
+      status: 200
+      bodyMatches: "Cassette for Spotify"

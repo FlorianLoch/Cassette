@@ -1,0 +1,22 @@
+{
+  "healthchecks": {
+    "web": [
+      {
+        "type": "startup",
+        "name": "Application startup",
+        "path": "/",
+        "port": 5000,
+        "attempts": 10,
+        "wait": 3,
+        "timeout": 5,
+        "httpHeaders": [
+          {
+            "name": "Host",
+            "value": "cassette-for-spotify.app"
+          }
+        ],
+        "content": "<title>Cassette for Spotify</title>"
+      }
+    ]
+  }
+}

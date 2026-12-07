@@ -105,5 +105,5 @@ dokku-deploy: .make/dokku-deploy
 
 .make/dokku-deploy: test $(all_files)
 	-git remote add dokku dokku@vps.fdlo.ch:cassette
-	git push --force dokku
+	git push dokku HEAD:main
 	touch .make/dokku-deploy

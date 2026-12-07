@@ -1,54 +1,94 @@
-name: build, test and deploy
+name: CI and deploy
 
-on: [push, pull_request]
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
+  build:
+    name: Build ARM64 image
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build the Dokku image
+        run: docker build --tag dokku-ci .
+
   test:
     # In order to avoid running this with 'mob next'
     if: "!contains(github.event.head_commit.message, 'skip-ci')"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 20
-      - name: Enable corepack and install yarn
-        run: corepack enable && corepack prepare yarn@3.4.1 --activate
+          node-version: 22
+      - name: Enable Corepack
+        run: corepack enable
       - name: Install dependencies and build web app
         run: make build-web
       - name: Install golang
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: 1.26.0 # Same version as set in Dockerfile
 
       - name: Run linter
-        uses: golangci/golangci-lint-action@v6
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
 
       - name: Run tests
         run: make coverage
       - name: Prepare coverage report
-        uses: jandelgado/gcov2lcov-action@v1.0.9
+        uses: jandelgado/gcov2lcov-action@e4612787670fc5b5f49026b8c29c5569921de1db # v1.2.0
       - name: Send coverage report
-        uses: coverallsapp/github-action@v2.3.0
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path-to-lcov: coverage.lcov
+          file: coverage.lcov
 
   deploy:
-    # Only run this in case building and testing succeeded, and the event is a push to master
-    if: "${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}"
-    needs: test
-    runs-on: ubuntu-latest
+    name: Deploy to Dokku
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, build]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    concurrency:
+      group: dokku-cassette
+      cancel-in-progress: false
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # do a full, so not a shallow, clone
-      - name: Push to dokku
-        uses: dokku/github-action@v1.4.0
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Push the tested commit
+        shell: bash
+        env:
+          DOKKU_DEPLOY_KEY: ${{ secrets.DOKKU_DEPLOY_KEY }}
+          DOKKU_KNOWN_HOSTS: ${{ vars.DOKKU_KNOWN_HOSTS }}
+        run: |
+          : "${DOKKU_DEPLOY_KEY:?Set the DOKKU_DEPLOY_KEY Actions secret}"
+          : "${DOKKU_KNOWN_HOSTS:?Set the verified DOKKU_KNOWN_HOSTS Actions variable}"
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -r "$ssh_dir"' EXIT
+          umask 077
+          printf '%s\n' "$DOKKU_DEPLOY_KEY" > "$ssh_dir/deploy_key"
+          printf '%s\n' "$DOKKU_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -i $ssh_dir/deploy_key"
+          unset DOKKU_DEPLOY_KEY
+          git push ssh://dokku@vps.fdlo.ch:22/cassette "$GITHUB_SHA:refs/heads/main"
+          printf 'Dokku accepted commit %s.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify the public site
+        uses: FlorianLoch/smoketester@e1bc1a733ef7dd74619e54a4b8f19a444025672b # v0.4.0
         with:
-          git_push_flags: "--force"
-          git_remote_url: "ssh://dokku@vps.fdlo.ch:22/cassette"
-          ssh_private_key: ${{ secrets.DOKKU_SSH_PRIVATE_KEY }}
+          config: health-checks.yaml
