@@ -17,7 +17,7 @@
     "font-awesome": "4.7.0",
     "nprogress": "^0.2.0",
     "shepherd.js": "^8.3.1",
-    "vue": "^2.7.16",
+    "vue": "^3.0.0",
     "vue-router": "^3.6.5"
   },
   "devDependencies": {
