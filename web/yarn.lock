@@ -3276,9 +3276,9 @@ __metadata:
   linkType: hard
 
 "immutable@npm:^5.0.2":
-  version: 5.0.3
-  resolution: "immutable@npm:5.0.3"
-  checksum: b2fcfc75aff29634babfcf6afb102111d7bc3858bfc55c17c5ad5eedf11085fe8b72d59fac883c6cfe9b2ec6e72cc184dec88782d5375ab17dc4eb25e3a665ed
+  version: 5.2.1
+  resolution: "immutable@npm:5.2.1"
+  checksum: 4f8f850dda98c932bd5dfaedb657728efe8c9ee1c802c052f782ae475fb397a9ddbc2a828fe1b4af06040cbfbc8f6976e0c20e013aad69120e266dce6c14c5f3
   languageName: node
   linkType: hard
 
