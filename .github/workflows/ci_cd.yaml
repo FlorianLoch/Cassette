@@ -35,6 +35,11 @@ jobs:
           bun-version-file: web/package.json
       - name: Install dependencies and build web app
         run: make build-web
+      - name: Test web app
+        working-directory: web
+        run: |
+          bun --bun playwright install --with-deps chromium
+          bun run test
       - name: Install golang
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:

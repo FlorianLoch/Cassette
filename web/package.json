@@ -7,7 +7,7 @@
     "build": "bun --bun vite build",
     "preview": "bun --bun vite preview",
     "lint": "eslint src --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path ../.gitignore",
-    "test": "TS_NODE_COMPILER_OPTIONS='{\"module\": \"commonjs\" }' mocha -r ts-node/register '**/*.test.ts' '**/*.test.mjs'",
+    "test": "bun --bun playwright test",
     "pretty": "prettier src/**/*.{vue,js,jsx,cjs,mjs,ts,tsx,cts,mts} --write"
   },
   "dependencies": {
@@ -21,6 +21,7 @@
     "vue-router": "^3.6.5"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@typescript-eslint/eslint-plugin": "^8.26.1",
     "@typescript-eslint/parser": "^8.26.1",
     "@vitejs/plugin-vue": "^5.2.3",

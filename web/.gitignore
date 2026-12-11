@@ -19,3 +19,5 @@ bun-debug.log*
 *.sw?
 
 /.yarn/
+/test-results/
+/playwright-report/

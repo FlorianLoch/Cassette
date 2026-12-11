@@ -1,6 +1,8 @@
 ./web/node_modules
 ./web/.yarn
 ./web/dist
+./web/test-results
+./web/playwright-report
 cassette
 .env
 Makefile
