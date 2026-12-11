@@ -1,4 +1,6 @@
 ./web/node_modules
+./web/.yarn
+./web/dist
 cassette
 .env
 Makefile

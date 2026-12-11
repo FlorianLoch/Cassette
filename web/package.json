@@ -3,9 +3,9 @@
   "version": "2.0.0",
   "private": true,
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "preview": "bun --bun vite preview",
     "lint": "eslint src --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path ../.gitignore",
     "test": "TS_NODE_COMPILER_OPTIONS='{\"module\": \"commonjs\" }' mocha -r ts-node/register '**/*.test.ts' '**/*.test.mjs'",
     "pretty": "prettier src/**/*.{vue,js,jsx,cjs,mjs,ts,tsx,cts,mts} --write"
@@ -61,5 +61,5 @@
     "last 2 versions",
     "not dead"
   ],
-  "packageManager": "yarn@3.4.1"
+  "packageManager": "bun@1.4.5"
 }

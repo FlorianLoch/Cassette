@@ -4,14 +4,14 @@ default: build-all
 
 cassette_bin = ./cassette
 cov_profile = ./coverage.out
-node_modules =  ./web/node_modules
+node_modules = ./web/node_modules
 web_dist = ./web/dist
 package_json = ./web/package.json
-all_go_files = $(shell find . -type f -name '*.go')
-# Files inside './web/node_modules' and './web/dist' are not taken into account. Changes in the first should go
-# along with changes in './web/package.json' which is considered.
-all_web_files = $(shell find ./web -path $(node_modules) -prune -false -o -path $(web_dist) -prune -false -o -type f -name '*')
-all_files = $(shell find . -path ./.make -prune -false -o -path $(node_modules) -prune -false -o -path $(web_dist) -prune -false -o -type f -name '*')
+bun_lock = ./web/bun.lock
+web_generated = -path $(node_modules) -o -path $(web_dist) -o -path ./web/.yarn
+all_go_files = $(shell find . \( $(web_generated) \) -prune -o -type f -name '*.go' -print)
+all_web_files = $(shell find ./web \( $(web_generated) \) -prune -o -type f -print)
+all_files = $(shell find . \( -path ./.make -o $(web_generated) \) -prune -o -type f -print)
 
 git_version = $(shell git describe --always)
 git_author_date = $(shell git log -1 --format=%aI)
@@ -76,17 +76,14 @@ endif
 		-destination ./internal/e2e_test/mocks/persistenceMocks.go \
 		-package "mocks"
 
-build-web: $(web_dist) $(node_modules)
+build-web: $(web_dist)
 
-# Check all files in web/ directory but IGNORE node_modules as this significantly slows down checking.
-# In case the content of web/node_modules changes a call to clean is therefore required.
-# The dir './web/node_modules' is added in order to force Make to first run 'yarn install' before trying to build the web app
 $(web_dist): $(node_modules) $(all_web_files)
-	cd ./web; GIT_VERSION=$(git_version) GIT_AUTHOR_DATE=$(git_author_date) BUILD_DATE=$(build_date) yarn build
+	cd ./web && GIT_VERSION=$(git_version) GIT_AUTHOR_DATE=$(git_author_date) BUILD_DATE=$(build_date) bun run build
 	touch $(web_dist)
 
-$(node_modules): $(package_json)
-	cd ./web; yarn install
+$(node_modules): $(package_json) $(bun_lock)
+	cd ./web && bun install --frozen-lockfile
 	touch $(node_modules)
 
 $(cassette_bin): $(all_go_files)

@@ -1,24 +1,18 @@
-# cassette-webapp
+# Cassette web app
 
-## Project setup
-```
-yarn install
-```
+Run these commands from this directory with the Bun version in [package.json](package.json).
 
-### Compiles and hot-reloads for development
-```
-yarn serve
-```
+## Development
 
-### Compiles and minifies for production
-```
-yarn build
+```sh
+bun install --frozen-lockfile
+bun run dev
 ```
 
-### Lints and fixes files
-```
-yarn lint
-```
+The development server proxies API requests to the Go app on port 8082.
 
-### Customize configuration
-See [Configuration Reference](https://cli.vuejs.org/config/).
+## Production build
+
+```sh
+bun run build
+```
