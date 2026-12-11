@@ -1,6 +1,6 @@
 module github.com/florianloch/cassette
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/gavv/httpexpect/v2 v2.17.0 // lock to this version, test breaks when upgrading
