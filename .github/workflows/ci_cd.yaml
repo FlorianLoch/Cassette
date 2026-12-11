@@ -35,9 +35,10 @@ jobs:
           bun-version-file: web/package.json
       - name: Install dependencies and build web app
         run: make build-web
-      - name: Test web app
+      - name: Lint and test web app
         working-directory: web
         run: |
+          bun run lint
           bun --bun playwright install --with-deps chromium
           bun run test
       - name: Install golang

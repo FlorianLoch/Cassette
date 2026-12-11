@@ -1,6 +1,6 @@
 <template lang="pug">
 .container
-    .jumbotron.mt-4
+    .consent-panel.mt-4
         h1.display-4 Welcome!
         p.lead
             i Cassette for Spotify
@@ -37,19 +37,27 @@
 
             .row.mx-auto
                 b-button(@click="exportData", variant="info") Export my data
-                b-button.ml-1(@click="deleteData", variant="danger") Delete my data &amp; withdraw my consent
+                b-button.ms-1(@click="deleteData", variant="danger") Delete my data &amp; withdraw my consent
 
         .row.mx-auto.mt-3
             template(v-if="$api.consentGiven()")
                 b-button(@click="goToApp", variant="primary") Go back to the app, you already gave your consent
             template(v-else)
                 b-button(@click="giveConsent", variant="primary") Accept
+    b-modal(v-model="showDataDeletionResult", no-header, aria-label="Delete your data", ok-only)
+        p.mb-0 {{ dataDeletionResult }}
 
 </template>
 
 <script>
 export default {
-    name: "Consent",
+    name: "ConsentView",
+    data: function () {
+        return {
+            showDataDeletionResult: false,
+            dataDeletionResult: "",
+        }
+    },
     methods: {
         goToApp: function () {
             this.$router.push({name: "Main"})
@@ -76,14 +84,12 @@ export default {
                     () => {
                         this.$api.withdrawConsent()
 
-                        this.$bvModal.msgBoxOk(
-                            "Your data has successfully been removed from the database! Due to technical reasons we can not enforce deletion of the data we stored in your browser. Please delete these cookies ('cassette_session' and 'cassette_csrf') manually resp. using your browser's tools."
-                        )
+                        this.dataDeletionResult = "Your data has successfully been removed from the database! Due to technical reasons we can not enforce deletion of the data we stored in your browser. Please delete these cookies ('cassette_session' and 'cassette_csrf') manually resp. using your browser's tools."
+                        this.showDataDeletionResult = true
                     },
                     (err) => {
-                        this.$bvModal.msgBoxOk(
-                            "An error occurred. Did you already authorize Cassette via Spotify and actually save a state?"
-                        )
+                        this.dataDeletionResult = "An error occurred. Did you already authorize Cassette via Spotify and actually save a state?"
+                        this.showDataDeletionResult = true
 
                         console.error("Failed deleting user data.", err)
                     }

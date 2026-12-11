@@ -9,7 +9,7 @@ const URL_ACTIVE_DEVICES = API_PATH + "/activeDevices"
 const CONSENT_COOKIE_NAME = "cassette_consent"
 
 const API = function (options) {
-    const client = options ? options.axios : null || axios.create()
+    const client = options?.axios ?? axios.create()
 
     this.fetchCSRFToken = () => {
         return client.head(URL_CSRF_TOKEN).then((res) => {
@@ -81,8 +81,8 @@ const API = function (options) {
     this.URL_DATA = URL_DATA
 }
 
-API.install = function (Vue, options) {
-    Vue.prototype.$api = new API(options)
+API.install = function (app, options) {
+    app.config.globalProperties.$api = new API(options)
 }
 
 API.giveConsent = () => {

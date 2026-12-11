@@ -1,9 +1,6 @@
-import Vue from "vue"
-import VueRouter from "vue-router"
+import { createRouter, createWebHistory } from "vue-router"
 import Main from "../views/Main.vue"
 import Consent from "../views/Consent.vue"
-
-Vue.use(VueRouter)
 
 const routes = [
     {
@@ -18,8 +15,8 @@ const routes = [
     },
 ]
 
-const router = new VueRouter({
-    mode: "history",
+const router = createRouter({
+    history: createWebHistory(),
     routes,
 })
 

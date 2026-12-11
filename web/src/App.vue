@@ -1,16 +1,17 @@
 <template lang="pug">
-#app.v-cloak
+b-app
     .page-content
         .header.p-3.center-sm
-            h1#title.only-mobile.align-bottom Cassette
+            h1.site-title.only-mobile.align-bottom Cassette
                 br
                 small for Spotify
-            img#logo.d-inline.mr-3(src="../assets/cassette_logo.svg")
-            h1#title.not-on-mobile.d-inline.align-bottom Cassette
+            img#logo.d-inline.me-3(src="../assets/cassette_logo.svg")
+            h1.site-title.not-on-mobile.d-inline.align-bottom Cassette
                 | &nbsp;
                 small for Spotify
-        keep-alive
-            router-view
+        router-view(v-slot="{ Component }")
+            keep-alive
+                component(:is="Component")
     .footer.p-3.text-center
         p(v-if="$route.name === 'Main'")
             a(href="/?showHelp=true") Show help

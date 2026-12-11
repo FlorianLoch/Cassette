@@ -5,7 +5,7 @@ div
   )
     div(v-if="playbackDevicesInitiallyRequested")
       div(v-if="playbackDevice")
-        i.fa.fa-volume-up.mr-2
+        i.fa.fa-volume-up.me-2
         | Currently playing on "{{ playbackDevice.name }}".
       .center-sm(v-else)
         b-button#fetch-active-devices-btn.btn-lg(
@@ -21,8 +21,7 @@ div
             :src="item.state.albumArtLargeURL",
             alt="Album art provided by Spotify"
           )
-          b-progress(:max="item.state.totalTracks", variant="success")
-            b-progress-bar(:value="item.state.trackIndex")
+          b-progress(:value="item.state.trackIndex", :max="item.state.totalTracks", variant="success")
           .card-body
             .card-content
               h5.card-title {{ item.state.trackName }}
@@ -46,7 +45,7 @@ div
                   .table-cell
                     i.fa.fa-hourglass-end
                   .table-cell
-                    p {{ item.state.progress | time }} / {{ item.state.duration | time }} (track {{ item.state.trackIndex }} of {{ item.state.totalTracks }})
+                    p {{ formatTime(item.state.progress) }} / {{ formatTime(item.state.duration) }} (track {{ item.state.trackIndex }} of {{ item.state.totalTracks }})
                 .table-row
                   .table-cell
                     i.fa.fa-spotify
@@ -54,10 +53,10 @@ div
                     p
                       a(:href="item.state.linkToContext" target="_blank")
                         | Open in Spotify
-                        i.fa.fa-external-link.ml-1
+                        i.fa.fa-external-link.ms-1
             .row.mt-2
               .col.p-1
-                b-button.overwrite-btn.btn-block(
+                b-button.overwrite-btn.w-100(
                   @click="updatePlayerState(item.slotNumber)",
                   :disabled="!playbackDevice",
                   variant="primary"
@@ -65,14 +64,14 @@ div
                   i.fa.fa-stop-circle.fa-lg
               .col.p-1
                 template(v-if="activeDevices.length > 1")
-                  b-dropdown.resume-btn.btn-block(
+                  b-dropdown.resume-btn.w-100(
                     split,
-                    @click="restoreFromPlayerState(item.slotNumber)",
+                    @split-click="restoreFromPlayerState(item.slotNumber)",
                     variant="success"
                   )
                     template(#button-content)
                       i.fa.fa-play-circle.fa-lg.col
-                    b-dropdown-item.disabled Start playback on:
+                    b-dropdown-item(disabled) Start playback on:
                     b-dropdown-divider
                     b-dropdown-item(
                       v-for="device in activeDevices",
@@ -80,14 +79,14 @@ div
                       :key="device.id"
                     ) {{ device.name }}
                 template(v-else)
-                  b-button.resume-btn.btn-block(
+                  b-button.resume-btn.w-100(
                     @click="restoreFromPlayerState(item.slotNumber)",
                     variant="success"
                   )
                     i.fa.fa-play-circle.fa-lg
               .col.p-1
-                b-button.delete-btn.btn-block(
-                  @click="deletePlayerState(item.slotNumber)",
+                b-button.delete-btn.w-100(
+                  @click="askToDeletePlayerState(item.slotNumber)",
                   variant="danger"
                 )
                   i.fa.fa-trash.fa-lg
@@ -96,14 +95,15 @@ div
         :disabled="!playbackDevice"
       )
         i.fa.fa-floppy-o
-  div
   b-modal(id="modal-lg", size="lg", title="Oh no!", v-model="modal.show")
-    template(#modal-footer="{ ok, cancel, hide }")
+    template(#footer)
       b-button(size="md", variant="primary", @click="modal.show = false") OK
     p {{modal.msg}}
     b-button.mt-3.mb-2(v-if="modal.additionalErrMsg != ''", v-b-toggle.collapse-additionalErrMsg, size="sm", variant="outline-dark") Show additional information
     b-collapse#collapse-additionalErrMsg.mt-2
       pre {{modal.additionalErrMsg}}
+  b-modal(v-model="confirmDelete", no-header, aria-label="Delete saved playback", ok-variant="danger", ok-title="Delete", @ok="deletePlayerState")
+    p.mb-0 Are you sure you want to delete this state? This cannot be undone.
 
 </template>
 
@@ -111,27 +111,15 @@ div
 import intro from "../lib/intro"
 
 export default {
-    name: "Main",
-    filters: {
-        time: function (millis) {
-            const inSecs = Math.round(millis / 1000)
-            const hours = Math.floor(inSecs / 3600)
-            const remaining = inSecs - hours * 3600
-            const minutes = Math.floor(remaining / 60)
-            const seconds = remaining - minutes * 60
-
-            return `${hours > 0 ? hours + ":" : ""}${
-                minutes < 10 ? "0" : ""
-            }${minutes}:${seconds < 10 ? "0" : ""}${seconds}`
-        },
-    },
+    name: "MainView",
     data: function () {
         return {
             playerStates: [],
             playbackDevicesInitiallyRequested: false,
             playbackDevice: undefined,
             activeDevices: [],
-            showModal: false,
+            confirmDelete: false,
+            slotToDelete: null,
             modal: {
                 show: false,
                 msg: "",
@@ -167,6 +155,15 @@ export default {
         )
     },
     methods: {
+        formatTime: function (millis) {
+            const inSecs = Math.round(millis / 1000)
+            const hours = Math.floor(inSecs / 3600)
+            const minutes = Math.floor((inSecs % 3600) / 60)
+            const seconds = inSecs % 60
+            const prefix = hours > 0 ? hours + ":" : ""
+
+            return `${prefix}${minutes < 10 ? "0" : ""}${minutes}:${seconds < 10 ? "0" : ""}${seconds}`
+        },
         showErrorMessage: function (msg, additionalErr) {
             this.modal.msg = msg
             this.modal.additionalErrMsg = additionalErr
@@ -305,19 +302,12 @@ export default {
                 }
             )
         },
-        deletePlayerState: async function (slotNumber) {
-            const ok = await this.$bvModal.msgBoxConfirm(
-                "Are you sure you want to delete this state? This cannot be undone.",
-                {
-                    okVariant: "danger",
-                    okTitle: "Delete",
-                }
-            )
-
-            if (!ok) {
-                return
-            }
-
+        askToDeletePlayerState: function (slotNumber) {
+            this.slotToDelete = slotNumber
+            this.confirmDelete = true
+        },
+        deletePlayerState: function () {
+            const slotNumber = this.slotToDelete
             this.$api.deletePlayerState(slotNumber).then(
                 () => {
                     console.info(

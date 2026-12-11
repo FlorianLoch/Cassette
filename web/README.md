@@ -14,6 +14,7 @@ The development server proxies API requests to the Go app on port 8082.
 ## Build and verification
 
 ```sh
+bun run lint
 bun run build
 PLAYWRIGHT_SKIP_BROWSER_GC=1 bun --bun playwright install chromium
 bun run test

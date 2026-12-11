@@ -11,10 +11,8 @@ $danger: $english-red;
 
 @import "font-awesome/css/font-awesome.min.css";
 
-// Import Bootstrap-Vue and Bootstrap
-// Then import Bootstrap an BootstrapVue SCSS files (order is important)
+// Compile Bootstrap with the app's color overrides.
 @import "bootstrap/scss/bootstrap";
-@import "bootstrap-vue/src/index";
 
 @import "./shepherdjs.scss";
 .shepherd-has-title .shepherd-content .shepherd-header {
@@ -64,9 +62,20 @@ html {
 }
 
 .center-sm {
-  @include media-breakpoint-down(sm) {
+  @include media-breakpoint-down(md) {
     // Center logo on phones, title is not shown
     text-align: center !important;
+  }
+}
+
+.consent-panel {
+  padding: 2rem 1rem;
+  margin-bottom: 2rem;
+  background-color: $gray-200;
+  border-radius: 0.3rem;
+
+  @include media-breakpoint-up(sm) {
+    padding: 4rem 2rem;
   }
 }
 
@@ -106,7 +115,7 @@ body {
     padding-top: 10px;
   }
 
-  #title {
+  .site-title {
     font-size: 5rem;
     // font-family: 'Courier New', Courier, monospace;
     font-weight: bold;
@@ -135,7 +144,7 @@ $footer-height: 15rem;
 }
 
 .not-on-mobile {
-  @include media-breakpoint-down(xs) {
+  @include media-breakpoint-down(sm) {
     display: none !important;
   }
 }
