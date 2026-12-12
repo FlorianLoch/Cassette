@@ -13,7 +13,7 @@ require (
 	github.com/rs/zerolog v1.35.1
 	github.com/slok/go-http-metrics v0.13.0
 	github.com/zmb3/spotify/v2 v2.4.3
-	go.mongodb.org/mongo-driver/v2 v2.10.1
+	go.mongodb.org/mongo-driver/v2 v2.11.0
 	golang.org/x/oauth2 v0.38.0
 )
 
